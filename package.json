@@ -1,0 +1,15 @@
+{
+  "name": "seo-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reusable SEO playbooks, templates, and local monitoring tools.",
+  "scripts": {
+    "check:sitemap": "node tools/sitemap-check.mjs",
+    "report:site": "node tools/site-report.mjs",
+    "gsc:inspect": "node tools/gsc-inspect.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

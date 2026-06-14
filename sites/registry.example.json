@@ -1,0 +1,18 @@
+{
+  "sites": [
+    {
+      "name": "handy-tools-hub",
+      "root": "/Users/murai/develop/handy-tools-hub",
+      "baseUrl": "https://handy-tools-hub.pages.dev",
+      "sitemap": "https://handy-tools-hub.pages.dev/sitemap.xml",
+      "primaryLocale": "ja",
+      "locales": ["ja", "en", "es", "pt-BR", "zh-CN"],
+      "importantUrls": [
+        "https://handy-tools-hub.pages.dev/ja/",
+        "https://handy-tools-hub.pages.dev/ja/password/",
+        "https://handy-tools-hub.pages.dev/ja/qr/",
+        "https://handy-tools-hub.pages.dev/ja/json/"
+      ]
+    }
+  ]
+}
