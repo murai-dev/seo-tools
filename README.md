@@ -49,19 +49,117 @@ Check a sitemap:
 
 ```bash
 npm run check:sitemap -- https://example.com/sitemap.xml
+npm run check:sitemap -- https://example.com/sitemap.xml --sample=50
 ```
 
 Generate a basic site report from robots.txt and sitemap.xml:
 
 ```bash
 npm run report:site -- https://example.com
+npm run report:site -- https://example.com --sample=25
 ```
 
 Inspect one URL with the Google Search Console URL Inspection API after credentials are available:
 
 ```bash
 GSC_ACCESS_TOKEN=... GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/
+GSC_ACCESS_TOKEN=... GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/ --raw
 ```
+
+Research keyword suggestions and SERP patterns:
+
+```bash
+npm run research:keywords -- "seo tools"
+npm run research:keywords -- "seo tools" --limit=20 --language=en --country=us
+```
+
+Compare a target site with competitors:
+
+```bash
+npm run analyze:competitors -- https://example.com https://competitor.example --sample=20
+```
+
+Explore content ranking for a topic:
+
+```bash
+npm run explore:content -- "seo checklist" --limit=10 --inspect=10
+```
+
+## Current Tool Coverage
+
+### `check:sitemap`
+
+Checks sitemap fetchability, detects sitemap indexes, expands child sitemaps, counts URLs, flags duplicate, invalid, and non-HTTPS URLs, then samples sitemap URLs for page-level SEO issues.
+
+Sampled page checks include:
+
+- HTTP status and redirects
+- Content-Type
+- Title
+- Meta description
+- Canonical
+- Robots and Googlebot `noindex`
+- H1
+- Thin-content signal
+
+Use `--sample=N` or `SEO_TOOLS_SAMPLE_SIZE=N` to control the number of sitemap URLs inspected.
+
+### `report:site`
+
+Generates a Markdown report from `robots.txt`, discovered sitemap URLs, sitemap URL coverage, and sampled page-level audit results. This is the closest local equivalent to a lightweight, on-demand Site Audit.
+
+### `gsc:inspect`
+
+Calls the Google Search Console URL Inspection API and prints both:
+
+- `summary`: normalized indexability, crawl, canonical, mobile usability, and rich result signals
+- `raw`: the original API response
+
+Pass `--raw` to print only the original API response.
+
+### `research:keywords`
+
+Expands a seed topic with Google Suggest-compatible autocomplete data, clusters suggestions by rough search intent, and optionally checks SERP results through the configured search provider.
+
+Output includes:
+
+- Suggestion count
+- Question, comparison, commercial, how-to, tool, and alternative clusters
+- Top domains appearing in sampled SERPs
+- Common SERP title and snippet terms
+
+This does not provide paid-tool metrics such as search volume, keyword difficulty, CPC, or traffic potential.
+
+### `analyze:competitors`
+
+Fetches a target site and competitor sites, then compares publicly observable SEO signals.
+
+Output includes:
+
+- Robots and sitemap discovery
+- Sitemap URL scale
+- Duplicate, non-HTTPS, and invalid sitemap URL counts
+- Sampled page audit issue counts
+- Title, description, canonical, and H1 coverage
+- Average sampled word count
+- Common heading and title terms
+- Target gaps versus competitors
+
+This does not estimate competitor traffic, backlink authority, or paid search spend.
+
+### `explore:content`
+
+Runs a lightweight content exploration workflow from a search query. It collects search result URLs, inspects the pages, and summarizes content patterns.
+
+Output includes:
+
+- Ranking domains found in search results
+- Page title, description, canonical, H1, H2, word count, and issue codes
+- Common title and heading terms
+- Pages missing descriptions or canonicals
+- Thin-page candidates
+
+This is a small on-demand alternative to Content Explorer. It depends on public search result HTML and may fail if the search provider blocks automated requests.
 
 ## GSC Integration
 

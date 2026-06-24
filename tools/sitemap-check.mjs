@@ -1,40 +1,58 @@
 #!/usr/bin/env node
+import { inspectPage, loadSitemapTree, summarizeUrlList } from './lib/http-seo.mjs';
+
 const sitemapUrl = process.argv[2];
+const sampleSize = Number(process.env.SEO_TOOLS_SAMPLE_SIZE || process.argv.find((arg) => arg.startsWith('--sample='))?.split('=')[1] || 20);
+
 if (!sitemapUrl) {
-  console.error('Usage: npm run check:sitemap -- https://example.com/sitemap.xml');
+  console.error('Usage: npm run check:sitemap -- https://example.com/sitemap.xml [--sample=20]');
   process.exit(1);
 }
 
-const res = await fetch(sitemapUrl, { redirect: 'follow' });
-const text = await res.text();
-const locs = [...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-const duplicates = locs.filter((url, index) => locs.indexOf(url) !== index);
-const nonHttps = locs.filter((url) => !url.startsWith('https://'));
-const sampledRedirects = [];
+const sitemapTree = await loadSitemapTree(sitemapUrl).catch((error) => ({
+  root: { url: sitemapUrl, error: error.message, ok: false },
+  sitemaps: [{ url: sitemapUrl, error: error.message, type: 'error' }],
+  locs: [],
+  entries: [],
+}));
+const urlSummary = summarizeUrlList(sitemapTree.locs);
+const sampledPages = [];
 
-for (const url of locs.slice(0, 20)) {
+for (const url of sitemapTree.locs.slice(0, sampleSize)) {
   try {
-    const head = await fetch(url, { method: 'HEAD', redirect: 'manual' });
-    if (head.status >= 300 && head.status < 400) {
-      sampledRedirects.push({ url, status: head.status, location: head.headers.get('location') });
-    }
+    sampledPages.push(await inspectPage(url));
   } catch (error) {
-    sampledRedirects.push({ url, error: error.message });
+    sampledPages.push({ url, error: error.message, issueCodes: ['fetch_error'] });
   }
 }
 
 const report = {
   sitemapUrl,
-  status: res.status,
-  contentType: res.headers.get('content-type'),
-  urlCount: locs.length,
-  duplicateCount: duplicates.length,
-  nonHttpsCount: nonHttps.length,
-  sampledRedirects,
+  status: sitemapTree.root.status,
+  contentType: sitemapTree.root.contentType,
+  sitemapType: sitemapTree.sitemaps[0]?.type || 'unknown',
+  discoveredSitemaps: sitemapTree.sitemaps,
+  urlCount: urlSummary.count,
+  duplicateCount: urlSummary.duplicateCount,
+  duplicates: urlSummary.duplicates.slice(0, 20),
+  nonHttpsCount: urlSummary.nonHttpsCount,
+  nonHttps: urlSummary.nonHttps.slice(0, 20),
+  invalidCount: urlSummary.invalidCount,
+  invalid: urlSummary.invalid.slice(0, 20),
+  sampledCount: sampledPages.length,
+  sampledIssues: sampledPages.filter((page) => page.error || page.issueCodes?.length),
+  sampledPages,
 };
 
 console.log(JSON.stringify(report, null, 2));
 
-if (!res.ok || locs.length === 0 || duplicates.length > 0 || nonHttps.length > 0 || sampledRedirects.length > 0) {
+if (
+  !sitemapTree.root.ok ||
+  sitemapTree.locs.length === 0 ||
+  urlSummary.duplicateCount > 0 ||
+  urlSummary.nonHttpsCount > 0 ||
+  urlSummary.invalidCount > 0 ||
+  report.sampledIssues.length > 0
+) {
   process.exitCode = 1;
 }
