@@ -66,6 +66,13 @@ GSC_ACCESS_TOKEN=... GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- ht
 GSC_ACCESS_TOKEN=... GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/ --raw
 ```
 
+Query Search Console performance data by page or query:
+
+```bash
+GSC_ACCESS_TOKEN=... GSC_SITE_URL=sc-domain:example.com npm run gsc:performance -- --days=90 --dimension=page
+GSC_ACCESS_TOKEN=... GSC_SITE_URL=sc-domain:example.com npm run gsc:performance -- --days=90 --dimension=page,query --limit=25000
+```
+
 Research keyword suggestions and SERP patterns:
 
 ```bash
@@ -116,6 +123,10 @@ Calls the Google Search Console URL Inspection API and prints both:
 - `raw`: the original API response
 
 Pass `--raw` to print only the original API response.
+
+### `gsc:performance`
+
+Calls the Search Console Search Analytics API and returns clicks, impressions, CTR, and average position grouped by page, query, country, device, or date. Use comma-separated dimensions for combinations such as `page,query`.
 
 ### `research:keywords`
 

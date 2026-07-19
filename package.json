@@ -8,6 +8,7 @@
     "check:sitemap": "node tools/sitemap-check.mjs",
     "report:site": "node tools/site-report.mjs",
     "gsc:inspect": "node tools/gsc-inspect.mjs",
+    "gsc:performance": "node tools/gsc-performance.mjs",
     "research:keywords": "node tools/keyword-research.mjs",
     "analyze:competitors": "node tools/competitor-analysis.mjs",
     "explore:content": "node tools/content-explorer.mjs"
