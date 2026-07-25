@@ -54,7 +54,7 @@ Report redirecting entry URLs separately from canonical content URLs. A redirect
 
 ## Credentials
 
-Short-term manual runs can use `GOOGLE_ACCESS_TOKEN` or legacy `GSC_ACCESS_TOKEN`. Long-term use should use an OAuth refresh token or a local credential store that is never committed.
+Use refresh-token based OAuth credentials. Do not use direct `GOOGLE_ACCESS_TOKEN` or `GSC_ACCESS_TOKEN` environment variables for normal CLI runs.
 
 For reusable local credentials:
 
@@ -89,5 +89,15 @@ From any site project, call the shared tools with `npm --prefix`:
 npm --prefix /Users/murai/develop/seo-tools run gsc:sites
 npm --prefix /Users/murai/develop/seo-tools run gsc:performance -- --site=sc-domain:example.com --days=28
 ```
+
+## Project-Specific Properties
+
+`GSC_SITE_URL` changes by site project. Do not rely on `/Users/murai/develop/seo-tools/.env` for this value when calling the shared tools from another repository.
+
+Preferred options:
+
+- Put `GSC_SITE_URL=https://example.com/` or `GSC_SITE_URL=sc-domain:example.com` in the calling project's ignored `.env`.
+- Pass `--site=...` for one command.
+- Set `SEO_TOOLS_PROJECT_ENV=/path/to/project/.env` when invoking from automation where `INIT_CWD` is not reliable.
 
 Never commit `.env`, OAuth tokens, service account keys, browser cookies, or downloaded credential JSON files.

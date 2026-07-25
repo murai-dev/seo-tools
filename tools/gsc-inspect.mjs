@@ -11,7 +11,7 @@ const siteUrl = getArg('--site') || safeGetSiteUrl();
 
 if (!siteUrl || !inspectionUrl) {
   console.error('Usage: GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/ [--site=https://example.com/] [--language=ja-JP] [--raw]');
-  console.error('Auth: set GOOGLE_ACCESS_TOKEN for one-off runs, or GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN for reusable runs.');
+  console.error('Auth: set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN.');
   console.error('Note: site URL must match the Search Console property, including trailing slash for URL-prefix properties. Domain properties use sc-domain:example.com.');
   process.exit(1);
 }

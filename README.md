@@ -224,11 +224,12 @@ GSC and GA API access require Google OAuth credentials. The reusable helper is i
 
 Supported credential patterns:
 
-- One-off: `GOOGLE_ACCESS_TOKEN=...` or legacy `GSC_ACCESS_TOKEN=...`.
-- Reusable: `GOOGLE_CLIENT_ID=...`, `GOOGLE_CLIENT_SECRET=...`, and `GOOGLE_REFRESH_TOKEN=...`.
+- Refresh token OAuth: `GOOGLE_CLIENT_ID=...`, `GOOGLE_CLIENT_SECRET=...`, and `GOOGLE_REFRESH_TOKEN=...`.
 - Local defaults: place those values in this repository's ignored `.env`, or in the current project's ignored `.env`.
 
-Get an OAuth URL for Search Console read-only access:
+Direct `GOOGLE_ACCESS_TOKEN` / `GSC_ACCESS_TOKEN` environment variables are not used. The CLI refreshes a short-lived access token at runtime from `GOOGLE_REFRESH_TOKEN`.
+
+Get an OAuth URL for Google API read-only access:
 
 ```bash
 npm run google:oauth -- url
@@ -261,7 +262,16 @@ npm --prefix /Users/murai/develop/seo-tools run ga:properties
 npm --prefix /Users/murai/develop/seo-tools run ga:pages -- --property=properties/123456789 --days=28
 ```
 
-The tools load environment variables from the current project `.env` first and then from `/Users/murai/develop/seo-tools/.env`, so each project can override `GSC_SITE_URL` and `GA4_PROPERTY` while sharing the same Google OAuth credentials.
+The tools load Google OAuth credentials from the current project `.env` first and then from `/Users/murai/develop/seo-tools/.env`, so projects can share credentials without copying secrets.
+
+Search Console properties are project-specific. `GSC_SITE_URL` and `SEARCH_CONSOLE_SITE_URL` are resolved from:
+
+1. `--site=...`
+2. the current process environment
+3. the calling project's `.env` via `INIT_CWD`
+4. `SEO_TOOLS_PROJECT_ENV` when an explicit project env file is needed
+
+`/Users/murai/develop/seo-tools/.env` is intentionally not used as a fallback for `GSC_SITE_URL` when the command is called from another project. Put `GSC_SITE_URL` in each site project's ignored `.env`, or pass `--site=...`.
 
 ## Local Rule
 

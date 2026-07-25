@@ -25,15 +25,36 @@ export function loadGoogleEnv(options = {}) {
   }
 }
 
+export function getCallingProjectDir(options = {}) {
+  if (options.projectDir) return resolve(options.projectDir);
+
+  const initCwd = process.env.INIT_CWD ? resolve(process.env.INIT_CWD) : '';
+  if (initCwd && initCwd !== repoRoot) return initCwd;
+
+  const cwd = resolve(process.cwd());
+  if (cwd !== repoRoot) return cwd;
+
+  return '';
+}
+
+export function getProjectEnvValue(names, options = {}) {
+  const envNames = names.filter(Boolean);
+  for (const name of envNames) {
+    if (process.env[name]) return process.env[name];
+  }
+
+  for (const filePath of getProjectEnvFiles(options)) {
+    const values = readEnvFile(filePath);
+    for (const name of envNames) {
+      if (values[name]) return values[name];
+    }
+  }
+
+  return '';
+}
+
 export async function getGoogleAccessToken(options = {}) {
   loadGoogleEnv(options);
-
-  const accessToken = firstEnv([
-    options.accessTokenEnv,
-    'GOOGLE_ACCESS_TOKEN',
-    'GSC_ACCESS_TOKEN',
-  ]);
-  if (accessToken) return accessToken;
 
   const clientId = firstEnv([options.clientIdEnv, 'GOOGLE_CLIENT_ID', 'GSC_CLIENT_ID']);
   const clientSecret = firstEnv([options.clientSecretEnv, 'GOOGLE_CLIENT_SECRET', 'GSC_CLIENT_SECRET']);
@@ -42,8 +63,8 @@ export async function getGoogleAccessToken(options = {}) {
   if (!clientId || !clientSecret || !refreshToken) {
     throw new Error([
       'Google API credentials are missing.',
-      'Set GOOGLE_ACCESS_TOKEN for a one-off run, or set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN.',
-      'Search Console also accepts the legacy GSC_* variable names.',
+      'Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN.',
+      'Search Console migration also accepts the legacy GSC_CLIENT_ID, GSC_CLIENT_SECRET, and GSC_REFRESH_TOKEN variable names.',
     ].join(' '));
   }
 
@@ -116,7 +137,7 @@ export function buildGoogleOAuthUrl(options = {}) {
 }
 
 export async function googleJsonRequest(url, options = {}) {
-  const accessToken = options.accessToken || await getGoogleAccessToken(options);
+  const accessToken = await getGoogleAccessToken(options);
   const headers = {
     authorization: `Bearer ${accessToken}`,
     accept: 'application/json',
@@ -178,18 +199,37 @@ function firstEnv(names) {
 }
 
 function loadEnvFile(filePath) {
+  for (const [name, value] of Object.entries(readEnvFile(filePath))) {
+    if (process.env[name] === undefined) process.env[name] = value;
+  }
+}
+
+function getProjectEnvFiles(options = {}) {
+  const files = [];
+  if (options.projectEnvFile) files.push(options.projectEnvFile);
+  if (process.env.SEO_TOOLS_PROJECT_ENV) files.push(process.env.SEO_TOOLS_PROJECT_ENV);
+
+  const projectDir = getCallingProjectDir(options);
+  if (projectDir) files.push(join(projectDir, '.env'));
+  else if (resolve(process.cwd()) === repoRoot) files.push(join(repoRoot, '.env'));
+
+  return [...new Set(files.filter(Boolean).map((filePath) => resolve(filePath)))];
+}
+
+function readEnvFile(filePath) {
   let text = '';
   try {
     text = readFileSync(filePath, 'utf8');
   } catch {
-    return;
+    return {};
   }
 
+  const values = {};
   for (const line of text.split(/\r?\n/)) {
     const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
-    if (!match || process.env[match[1]] !== undefined) continue;
-    process.env[match[1]] = unquoteEnvValue(match[2]);
+    if (match) values[match[1]] = unquoteEnvValue(match[2]);
   }
+  return values;
 }
 
 function unquoteEnvValue(value) {
