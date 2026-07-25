@@ -14,7 +14,7 @@ const property = options.property ? options.property : safeGetProperty();
 
 if (!property) {
   console.error('Usage: GA4_PROPERTY=properties/123456789 npm run ga:pages -- [--property=properties/123456789] [--days=28] [--limit=100] [--raw]');
-  console.error('Auth: set GOOGLE_ACCESS_TOKEN for one-off runs, or GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN for reusable runs with analytics.readonly scope.');
+  console.error('Auth: set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN with analytics.readonly scope.');
   process.exit(1);
 }
 

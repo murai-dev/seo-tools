@@ -10,7 +10,7 @@ const siteUrl = options.siteUrl || safeGetSiteUrl();
 
 if (!siteUrl) {
   console.error('Usage: GSC_SITE_URL=https://example.com/ npm run gsc:performance -- [--site=sc-domain:example.com] [--days=90] [--dimension=page] [--limit=100] [--raw]');
-  console.error('Auth: set GOOGLE_ACCESS_TOKEN for one-off runs, or GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN for reusable runs.');
+  console.error('Auth: set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN.');
   console.error('Note: site URL must exactly match a Search Console property. Domain properties use sc-domain:example.com.');
   process.exit(1);
 }
