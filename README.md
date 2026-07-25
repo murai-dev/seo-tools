@@ -8,7 +8,7 @@ This repository stores reusable SEO knowledge, checklists, reporting templates, 
 
 - SEO charts, decision trees, and operating notes
 - Reusable TODO and audit templates
-- CLI tools for sitemap, robots, canonical, and GSC checks
+- CLI tools for sitemap, robots, canonical, GSC, and GA4 checks
 - Optional site registry examples for future batch workflows
 
 ## Directory Layout
@@ -62,15 +62,31 @@ npm run report:site -- https://example.com --sample=25
 Inspect one URL with the Google Search Console URL Inspection API after credentials are available:
 
 ```bash
-GSC_ACCESS_TOKEN=... GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/
-GSC_ACCESS_TOKEN=... GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/ --raw
+GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/
+GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/ --raw
 ```
 
 Query Search Console performance data by page or query:
 
 ```bash
-GSC_ACCESS_TOKEN=... GSC_SITE_URL=sc-domain:example.com npm run gsc:performance -- --days=90 --dimension=page
-GSC_ACCESS_TOKEN=... GSC_SITE_URL=sc-domain:example.com npm run gsc:performance -- --days=90 --dimension=page,query --limit=25000
+GSC_SITE_URL=sc-domain:example.com npm run gsc:performance -- --days=90 --dimension=page
+GSC_SITE_URL=sc-domain:example.com npm run gsc:performance -- --days=90 --dimension=page,query --limit=25000
+```
+
+List Search Console properties and sitemap status:
+
+```bash
+npm run gsc:sites
+GSC_SITE_URL=https://example.com/ npm run gsc:sitemaps
+GSC_SITE_URL=https://example.com/ npm run gsc:sitemaps -- --sitemap=https://example.com/sitemap.xml
+```
+
+List Google Analytics properties and query GA4 traffic data:
+
+```bash
+npm run ga:properties
+GA4_PROPERTY=properties/123456789 npm run ga:report -- --days=28 --dimension=date
+GA4_PROPERTY=properties/123456789 npm run ga:pages -- --days=28 --limit=100
 ```
 
 Research keyword suggestions and SERP patterns:
@@ -128,6 +144,36 @@ Pass `--raw` to print only the original API response.
 
 Calls the Search Console Search Analytics API and returns clicks, impressions, CTR, and average position grouped by page, query, country, device, or date. Use comma-separated dimensions for combinations such as `page,query`.
 
+### `gsc:sites`
+
+Calls the official Search Console Sites API and lists the properties available to the authenticated Google account.
+
+Use this first when you are unsure whether a project uses a URL-prefix property such as `https://example.com/` or a domain property such as `sc-domain:example.com`.
+
+### `gsc:sitemaps`
+
+Calls the official Search Console Sitemaps API for the selected property.
+
+By default it lists submitted sitemaps and their warning/error counts. Pass `--sitemap=https://example.com/sitemap.xml` to fetch one sitemap. Pass `--submit=https://example.com/sitemap.xml` only after using the broader `https://www.googleapis.com/auth/webmasters` OAuth scope.
+
+### `ga:properties`
+
+Calls the official Google Analytics Admin API and lists GA accounts and GA4 properties available to the authenticated Google account.
+
+Use this first when you need the `properties/PROPERTY_ID` value for a project.
+
+### `ga:report`
+
+Calls the official Google Analytics Data API `runReport` method for a GA4 property.
+
+Defaults to a daily report with `activeUsers`, `sessions`, `screenPageViews`, `engagedSessions`, `engagementRate`, and `keyEvents`. Pass comma-separated `--dimension=` and `--metric=` values to customize the report.
+
+### `ga:pages`
+
+Calls the official Google Analytics Data API for page-level GA4 performance.
+
+Defaults to `pagePathPlusQueryString,pageTitle` grouped rows and `screenPageViews,activeUsers,sessions,engagementRate,keyEvents` metrics, ordered by views.
+
 ### `research:keywords`
 
 Expands a seed topic with Google Suggest-compatible autocomplete data, clusters suggestions by rough search intent, and optionally checks SERP results through the configured search provider.
@@ -172,9 +218,50 @@ Output includes:
 
 This is a small on-demand alternative to Content Explorer. It depends on public search result HTML and may fail if the search provider blocks automated requests.
 
-## GSC Integration
+## Google API Integration
 
-GSC API access requires Google OAuth credentials. The initial helper is in `tools/gsc-inspect.mjs`; see `docs/gsc-operations.md` before using it. URL inspection is also on-demand: pass the exact canonical URL to inspect rather than relying on a site registry.
+GSC and GA API access require Google OAuth credentials. The reusable helper is in `tools/lib/google-auth.mjs`; see `docs/gsc-operations.md` before using Search Console and `docs/analytics-operations.md` before using GA4. URL inspection is also on-demand: pass the exact canonical URL to inspect rather than relying on a site registry.
+
+Supported credential patterns:
+
+- One-off: `GOOGLE_ACCESS_TOKEN=...` or legacy `GSC_ACCESS_TOKEN=...`.
+- Reusable: `GOOGLE_CLIENT_ID=...`, `GOOGLE_CLIENT_SECRET=...`, and `GOOGLE_REFRESH_TOKEN=...`.
+- Local defaults: place those values in this repository's ignored `.env`, or in the current project's ignored `.env`.
+
+Get an OAuth URL for Search Console read-only access:
+
+```bash
+npm run google:oauth -- url
+```
+
+After approving access, copy the `code` value from the loopback redirect URL and exchange it:
+
+```bash
+npm run google:oauth -- exchange --code=...
+```
+
+Store the returned `refreshToken` as `GOOGLE_REFRESH_TOKEN` in an ignored `.env` file.
+
+The default OAuth helper requests both read-only scopes:
+
+```text
+https://www.googleapis.com/auth/webmasters.readonly
+https://www.googleapis.com/auth/analytics.readonly
+```
+
+## Using From Other Projects
+
+All site projects can call this shared toolbelt without copying scripts:
+
+```bash
+npm --prefix /Users/murai/develop/seo-tools run gsc:sites
+npm --prefix /Users/murai/develop/seo-tools run gsc:performance -- --site=sc-domain:example.com --days=28 --dimension=page
+npm --prefix /Users/murai/develop/seo-tools run gsc:inspect -- https://example.com/page/ --site=https://example.com/
+npm --prefix /Users/murai/develop/seo-tools run ga:properties
+npm --prefix /Users/murai/develop/seo-tools run ga:pages -- --property=properties/123456789 --days=28
+```
+
+The tools load environment variables from the current project `.env` first and then from `/Users/murai/develop/seo-tools/.env`, so each project can override `GSC_SITE_URL` and `GA4_PROPERTY` while sharing the same Google OAuth credentials.
 
 ## Local Rule
 

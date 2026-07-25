@@ -9,13 +9,14 @@ For normal use, pass URLs directly on the command line:
 ```bash
 npm run report:site -- https://example.com
 npm run check:sitemap -- https://example.com/sitemap.xml
-GSC_ACCESS_TOKEN=... GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/
+GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/
 ```
 
 Do not create or depend on `sites/registry.json` unless the user explicitly asks for batch monitoring across many sites.
 
 ## What Can Be Automated
 
+- Search Console property listing.
 - Submitted sitemap status.
 - Search performance by page, query, country, and device.
 - URL Inspection API checks for selected URLs.
@@ -53,6 +54,40 @@ Report redirecting entry URLs separately from canonical content URLs. A redirect
 
 ## Credentials
 
-Short-term manual runs can use `GSC_ACCESS_TOKEN`. Long-term use should use an OAuth refresh token or a local credential store that is never committed.
+Short-term manual runs can use `GOOGLE_ACCESS_TOKEN` or legacy `GSC_ACCESS_TOKEN`. Long-term use should use an OAuth refresh token or a local credential store that is never committed.
+
+For reusable local credentials:
+
+1. Create an OAuth client in Google Cloud for an app that has access to the Search Console API.
+2. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in an ignored `.env` file.
+3. Run `npm run google:oauth -- url`.
+4. Approve access with the Search Console account and copy the `code` value from the localhost redirect URL.
+5. Run `npm run google:oauth -- exchange --code=...`.
+6. Store the returned `refreshToken` as `GOOGLE_REFRESH_TOKEN`.
+
+For Search Console-only use, the read-only scope is:
+
+```text
+https://www.googleapis.com/auth/webmasters.readonly
+```
+
+The shared OAuth helper now defaults to both Search Console and GA4 read-only scopes:
+
+```text
+https://www.googleapis.com/auth/webmasters.readonly https://www.googleapis.com/auth/analytics.readonly
+```
+
+Use the broader scope only for write actions such as sitemap submission:
+
+```text
+https://www.googleapis.com/auth/webmasters
+```
+
+From any site project, call the shared tools with `npm --prefix`:
+
+```bash
+npm --prefix /Users/murai/develop/seo-tools run gsc:sites
+npm --prefix /Users/murai/develop/seo-tools run gsc:performance -- --site=sc-domain:example.com --days=28
+```
 
 Never commit `.env`, OAuth tokens, service account keys, browser cookies, or downloaded credential JSON files.

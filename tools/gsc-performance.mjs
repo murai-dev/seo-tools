@@ -1,40 +1,34 @@
 #!/usr/bin/env node
+import { installGoogleCliErrorHandler } from './lib/google-auth.mjs';
+import { getSearchConsoleSiteUrl, querySearchAnalytics } from './lib/search-console-api.mjs';
 
-const token = process.env.GSC_ACCESS_TOKEN;
-const siteUrl = process.env.GSC_SITE_URL;
+installGoogleCliErrorHandler();
+
 const args = process.argv.slice(2);
 const options = parseArgs(args);
+const siteUrl = options.siteUrl || safeGetSiteUrl();
 
-if (!token || !siteUrl) {
-  console.error('Usage: GSC_ACCESS_TOKEN=... GSC_SITE_URL=https://example.com/ npm run gsc:performance -- [--days=90] [--dimension=page] [--limit=100] [--raw]');
-  console.error('Note: GSC_SITE_URL must exactly match a Search Console property. Domain properties use sc-domain:example.com.');
+if (!siteUrl) {
+  console.error('Usage: GSC_SITE_URL=https://example.com/ npm run gsc:performance -- [--site=sc-domain:example.com] [--days=90] [--dimension=page] [--limit=100] [--raw]');
+  console.error('Auth: set GOOGLE_ACCESS_TOKEN for one-off runs, or GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN for reusable runs.');
+  console.error('Note: site URL must exactly match a Search Console property. Domain properties use sc-domain:example.com.');
   process.exit(1);
 }
 
 const endDate = options.endDate || formatDate(new Date(Date.now() - 3 * 86400000));
 const startDate = options.startDate || formatDate(new Date(`${endDate}T00:00:00Z`).getTime() - (options.days - 1) * 86400000);
 const dimensions = options.dimension.split(',').map(value => value.trim()).filter(Boolean);
-const endpoint = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`;
-
-const res = await fetch(endpoint, {
-  method: 'POST',
-  headers: {
-    authorization: `Bearer ${token}`,
-    'content-type': 'application/json',
-  },
-  body: JSON.stringify({
-    startDate,
-    endDate,
-    dimensions,
-    type: 'web',
-    aggregationType: dimensions.includes('page') ? 'byPage' : 'auto',
-    rowLimit: options.limit,
-    dataState: 'final',
-  }),
-});
-
-const body = await res.json().catch(async () => ({ raw: await res.text() }));
-if (!res.ok) {
+const result = await querySearchAnalytics(siteUrl, {
+  startDate,
+  endDate,
+  dimensions,
+  type: options.type,
+  aggregationType: dimensions.includes('page') ? 'byPage' : 'auto',
+  rowLimit: options.limit,
+  dataState: options.dataState,
+}, { throwOnError: false });
+const body = result.body;
+if (!result.ok) {
   console.error(JSON.stringify(body, null, 2));
   process.exit(1);
 }
@@ -68,6 +62,9 @@ function parseArgs(values) {
     startDate: '',
     endDate: '',
     raw: false,
+    siteUrl: '',
+    type: 'web',
+    dataState: 'final',
   };
 
   for (const value of values) {
@@ -77,6 +74,9 @@ function parseArgs(values) {
     else if (value.startsWith('--limit=')) result.limit = clampNumber(value.slice(8), 1, 25000, result.limit);
     else if (value.startsWith('--start=')) result.startDate = value.slice(8);
     else if (value.startsWith('--end=')) result.endDate = value.slice(6);
+    else if (value.startsWith('--site=')) result.siteUrl = value.slice(7);
+    else if (value.startsWith('--type=')) result.type = value.slice(7) || result.type;
+    else if (value.startsWith('--data-state=')) result.dataState = value.slice(13) || result.dataState;
   }
 
   return result;
@@ -89,4 +89,12 @@ function clampNumber(value, min, max, fallback) {
 
 function formatDate(value) {
   return new Date(value).toISOString().slice(0, 10);
+}
+
+function safeGetSiteUrl() {
+  try {
+    return getSearchConsoleSiteUrl();
+  } catch {
+    return '';
+  }
 }

@@ -1,31 +1,29 @@
 #!/usr/bin/env node
-const token = process.env.GSC_ACCESS_TOKEN;
-const siteUrl = process.env.GSC_SITE_URL;
+import { installGoogleCliErrorHandler } from './lib/google-auth.mjs';
+import { getSearchConsoleSiteUrl, inspectSearchConsoleUrl } from './lib/search-console-api.mjs';
+
+installGoogleCliErrorHandler();
+
 const inspectionUrl = process.argv[2];
 const rawOnly = process.argv.includes('--raw');
+const languageCode = getArg('--language') || 'ja-JP';
+const siteUrl = getArg('--site') || safeGetSiteUrl();
 
-if (!token || !siteUrl || !inspectionUrl) {
-  console.error('Usage: GSC_ACCESS_TOKEN=... GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/ [--raw]');
-  console.error('Note: GSC_SITE_URL must match the Search Console property, including trailing slash for URL-prefix properties.');
+if (!siteUrl || !inspectionUrl) {
+  console.error('Usage: GSC_SITE_URL=https://example.com/ npm run gsc:inspect -- https://example.com/page/ [--site=https://example.com/] [--language=ja-JP] [--raw]');
+  console.error('Auth: set GOOGLE_ACCESS_TOKEN for one-off runs, or GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN for reusable runs.');
+  console.error('Note: site URL must match the Search Console property, including trailing slash for URL-prefix properties. Domain properties use sc-domain:example.com.');
   process.exit(1);
 }
 
-const res = await fetch('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', {
-  method: 'POST',
-  headers: {
-    authorization: `Bearer ${token}`,
-    'content-type': 'application/json',
-  },
-  body: JSON.stringify({ inspectionUrl, siteUrl, languageCode: 'ja-JP' }),
-});
-
-const body = await res.json().catch(async () => ({ raw: await res.text() }));
+const result = await inspectSearchConsoleUrl({ inspectionUrl, siteUrl, languageCode }, { throwOnError: false });
+const body = result.body;
 if (rawOnly) {
   console.log(JSON.stringify(body, null, 2));
 } else {
   console.log(JSON.stringify({ summary: summarizeInspection(body), raw: body }, null, 2));
 }
-if (!res.ok) process.exitCode = 1;
+if (!result.ok) process.exitCode = 1;
 
 function summarizeInspection(body) {
   const result = body.inspectionResult || {};
@@ -87,5 +85,17 @@ function normalizeUrl(value) {
     return url.toString().replace(/\/$/, '');
   } catch {
     return String(value || '').replace(/\/$/, '');
+  }
+}
+
+function getArg(name) {
+  return process.argv.find((arg) => arg.startsWith(`${name}=`))?.slice(name.length + 1);
+}
+
+function safeGetSiteUrl() {
+  try {
+    return getSearchConsoleSiteUrl();
+  } catch {
+    return '';
   }
 }
